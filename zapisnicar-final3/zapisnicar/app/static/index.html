@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Записничар</title>
+<style>
+  :root { --bg:#f5f5f2; --card:#fff; --ink:#1c2128; --muted:#5f6772; --line:#e2e0da;
+          --accent:#1f4e8c; --accent-soft:#e8eef7; --mark:#fff1c2; --rec:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  header { max-width:960px; margin:0 auto; padding:24px 20px 4px; }
+  h1 { margin:0; font-size:28px; } h1 span { color:var(--accent); }
+  .sub { color:var(--muted); margin:4px 0 0; }
+  main { max-width:960px; margin:0 auto; padding:12px 20px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  .card h2 { font-size:15px; margin:0 0 12px; color:var(--muted); font-weight:600; }
+  .step { display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:6px; padding:1px 8px; margin-right:6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:3px; }
+  input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  textarea { resize:vertical; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.on { outline:2px solid var(--accent); background:var(--accent-soft); }
+  button.rec { border-color:var(--rec); color:var(--rec); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .status { color:var(--muted); font-size:14px; min-height:20px; margin-top:8px; }
+  .seg { display:grid; grid-template-columns:150px minmax(0,1fr) 30px; gap:8px; align-items:start; padding:6px 0; border-top:1px solid var(--line); }
+  .seg input { padding:5px 8px; font-size:14px; }
+  .seg textarea { min-height:38px; font-size:14px; padding:5px 8px; overflow:hidden; resize:none; }
+  .seg .del { padding:4px; border:none; color:var(--muted); }
+  #minutes { min-height:320px; font-family: Georgia,"Times New Roman",serif; font-size:15px; line-height:1.6; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+  .doc { white-space:pre-wrap; font-family:Georgia,"Times New Roman",serif; font-size:14px; background:#fafaf8; border:1px solid var(--line); border-radius:8px; padding:12px; max-height:420px; overflow:auto; }
+  mark { background:var(--mark); border-radius:3px; padding:0 2px; }
+  .note { font-size:13px; color:var(--muted); }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Записни<span>чар</span></h1>
+  <p class="sub">Од снимка на македонски до официјален записник за неколку минути. Модели на VEZILKA, податоците остануваат во Македонија.</p>
+</header>
+<main>
+
+<section class="card">
+  <h2><span class="step">1</span>Податоци за седницата</h2>
+  <div class="grid">
+    <div><label>Вид</label>
+      <select id="m-kind"><option>Седница на совет</option><option>Судско рочиште</option><option>Седница на Собрание</option><option>Средба кај нотар</option><option>Седница на одбор</option></select></div>
+    <div><label>Институција</label><input id="m-inst" placeholder="Совет на општина ..."></div>
+    <div><label>Број на седница / предмет</label><input id="m-num" placeholder="14-та седница"></div>
+    <div><label>Датум</label><input id="m-date" type="date"></div>
+  </div>
+  <div style="margin-top:10px"><label>Присутни</label><input id="m-present" placeholder="15 од 19 советници, градоначалникот ..."></div>
+</section>
+
+<section class="card">
+  <h2><span class="step">2</span>Снимка и транскрипт</h2>
+  <div class="row">
+    <label style="margin:0"><input type="file" id="file" accept="audio/*,video/*" style="display:none">
+      <span class="primary" style="display:inline-block;padding:8px 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer">⬆ Прикачи снимка</span></label>
+    <label style="margin:0;display:flex;align-items:center;gap:6px" class="note">Број на говорници
+      <input id="n-speakers" type="number" min="0" max="10" value="2" style="width:64px;padding:5px 8px"></label>
+    <span class="note">или снимај во живо, со клик на говорникот кога ќе почне да зборува:</span>
+  </div>
+  <div class="row" style="margin-top:10px" id="speakers"></div>
+  <div class="row" style="margin-top:8px">
+    <input id="new-speaker" placeholder="Додај говорник" style="max-width:200px">
+    <button id="add-speaker">+ Додај</button>
+    <button id="stop" class="rec" style="display:none">⏹ Стоп снимање</button>
+  </div>
+  <div class="status" id="t-status"></div>
+  <div id="rename" style="display:none;margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px">
+    <div class="note" style="margin-bottom:6px">pyannote ги препозна говорниците. Кажи кој е кој:</div>
+    <div class="row" id="rename-rows"></div>
+    <div style="margin-top:8px"><button id="rename-apply">Примени ги имињата</button></div>
+  </div>
+  <div id="segments"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="add-seg">+ Додај ред рачно</button>
+    <button id="make" class="primary">Направи записник</button>
+  </div>
+</section>
+
+<section class="card" id="minutes-card" style="display:none">
+  <h2><span class="step">3</span>Записник (може да се уредува)</h2>
+  <div class="status" id="m-status"></div>
+  <textarea id="minutes"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button id="export">⬇ Симни Word</button>
+    <button id="anon">Анонимизирај</button>
+  </div>
+</section>
+
+<section class="card" id="anon-card" style="display:none">
+  <h2><span class="step">4</span>Анонимизирана верзија (за објавување)</h2>
+  <div class="status" id="a-status"></div>
+  <div class="cols">
+    <div><label>Пред</label><div class="doc" id="a-before"></div></div>
+    <div><label>Потоа</label><div class="doc" id="a-after"></div></div>
+  </div>
+  <div id="facts" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:10px"><button id="export-anon">⬇ Симни анонимизирана (Word)</button></div>
+</section>
+
+</main>
+<footer>Записникот е нацрт што го проверува и потпишува записничарот. · AJ HACK 2026 · модели на VEZILKA</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let segments = [];            // {speaker, text, pending}
+let speakers = ["Претседател", "Советник 1", "Советник 2", "Градоначалник"];
+let anonText = "";
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+$("m-date").valueAsDate = new Date();
+
+// ---------- говорници
+function renderSpeakers(active){
+  $("speakers").innerHTML = "";
+  speakers.forEach(name => {
+    const b = document.createElement("button");
+    b.textContent = "🎤 " + name; if (name === active) b.classList.add("on");
+    b.onclick = () => startSpeaker(name);
+    $("speakers").appendChild(b);
+  });
+}
+$("add-speaker").onclick = () => { const v = $("new-speaker").value.trim(); if (v) { speakers.push(v); $("new-speaker").value=""; renderSpeakers(currentSpeaker); } };
+
+// ---------- транскрипт
+function renderSegments(){
+  $("segments").innerHTML = "";
+  segments.forEach((s, i) => {
+    const row = document.createElement("div"); row.className = "seg";
+    row.innerHTML = `<input value="${esc(s.speaker)}" placeholder="Говорник"><textarea>${esc(s.pending ? "⏳ се транскрибира…" : s.text)}</textarea><button class="del" title="Избриши">✕</button>`;
+    const [inp, ta, del] = row.children;
+    inp.oninput = () => s.speaker = inp.value;
+    const grow = () => { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; };
+    ta.oninput = () => { s.text = ta.value; grow(); };
+    requestAnimationFrame(grow);
+    del.onclick = () => { segments.splice(i,1); renderSegments(); };
+    $("segments").appendChild(row);
+  });
+}
+$("add-seg").onclick = () => { segments.push({speaker:"", text:""}); renderSegments(); };
+
+async function readNdjson(resp, onEvent){
+  if (!resp.ok) { let m = resp.statusText; try { m = (await resp.json()).detail || m; } catch(e){} throw new Error(m); }
+  const reader = resp.body.getReader(); const dec = new TextDecoder(); let buf = "";
+  while (true) {
+    const {value, done} = await reader.read(); if (done) break;
+    buf += dec.decode(value, {stream:true}); let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0,i); buf = buf.slice(i+1);
+      if (line.trim()) { const ev = JSON.parse(line); if (ev.type === "error") throw new Error(ev.message); onEvent(ev); }
+    }
+  }
+}
+
+// прикачување цела снимка
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  $("t-status").textContent = "Ја прикачувам снимката…";
+  const fd = new FormData(); fd.append("audio", f); fd.append("speakers", $("n-speakers").value || "0");
+  try {
+    const r = await fetch("/api/upload", {method:"POST", body:fd});
+    await readNdjson(r, ev => {
+      if (ev.type === "stage") $("t-status").textContent = ev.message;
+      if (ev.type === "start") $("t-status").textContent = `Транскрибирам ${ev.chunks} делови со Whisper (${Math.round(ev.duration/60)} мин)…`;
+      if (ev.type === "chunk") {
+        if (ev.text) segments.push({speaker:ev.speaker || "", text:ev.text});
+        renderSegments();
+        $("t-status").textContent = `Транскрибиран дел ${ev.index+1}…`;
+      }
+      if (ev.type === "done") { $("t-status").textContent = "Транскриптот е готов."; showRename(); }
+    });
+  } catch(e) { $("t-status").textContent = "Грешка: " + e.message; }
+  $("file").value = "";
+};
+
+function showRename(){
+  const names = [...new Set(segments.map(s => s.speaker).filter(n => /^Говорник \d+$/.test(n)))];
+  if (!names.length) { $("rename").style.display = "none"; return; }
+  const roles = SPEAKER_SETS[$("m-kind").value] || [];
+  $("rename-rows").innerHTML = names.map((n,i) =>
+    `<label class="note" style="margin:0">${esc(n)} → <input data-from="${esc(n)}" value="${esc(roles[i] || n)}" style="width:150px;padding:5px 8px"></label>`).join("");
+  $("rename").style.display = "block";
+}
+$("rename-apply").onclick = () => {
+  const map = {}; document.querySelectorAll("#rename-rows input").forEach(i => map[i.dataset.from] = i.value.trim() || i.dataset.from);
+  segments.forEach(s => { if (map[s.speaker]) s.speaker = map[s.speaker]; });
+  renderSegments(); $("rename").style.display = "none";
+};
+
+// снимање во живо по говорник
+let rec = null, stream = null, currentSpeaker = null;
+async function startSpeaker(name){
+  try {
+    if (!stream) stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  } catch(e) { $("t-status").textContent = "Нема пристап до микрофонот."; return; }
+  if (rec && rec.state === "recording") rec.stop();   // го затвора делот на претходниот говорник
+  currentSpeaker = name; renderSpeakers(name); $("stop").style.display = "inline-block";
+  const chunks = []; const r = new MediaRecorder(stream); rec = r;
+  r.ondataavailable = e => chunks.push(e.data);
+  r.onstop = () => sendSegment(name, new Blob(chunks, {type:r.mimeType}));
+  r.start();
+  $("t-status").textContent = `Снимам: ${name}`;
+}
+$("stop").onclick = () => {
+  if (rec && rec.state === "recording") rec.stop();
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  currentSpeaker = null; renderSpeakers(null); $("stop").style.display = "none";
+  $("t-status").textContent = "Снимањето е запрено.";
+};
+async function sendSegment(speaker, blob){
+  if (blob.size < 2000) return;
+  const seg = {speaker, text:"", pending:true}; segments.push(seg); renderSegments();
+  const fd = new FormData(); fd.append("audio", blob, "seg.webm");
+  try {
+    const r = await fetch("/api/segment", {method:"POST", body:fd}); const j = await r.json();
+    if (!r.ok) throw new Error(j.detail);
+    seg.text = j.text;
+  } catch(e) { seg.text = "[грешка при транскрипција: " + e.message + "]"; }
+  seg.pending = false; renderSegments();
+}
+
+// ---------- записник
+function meta(){
+  return {"Вид": $("m-kind").value, "Институција": $("m-inst").value, "Број": $("m-num").value,
+          "Датум": $("m-date").value, "Присутни": $("m-present").value};
+}
+$("make").onclick = async () => {
+  const segs = segments.filter(s => !s.pending && s.text.trim()).map(s => ({speaker:s.speaker, text:s.text}));
+  if (!segs.length) { $("t-status").textContent = "Прво прикачи снимка или внеси транскрипт."; return; }
+  $("minutes-card").style.display = "block"; $("minutes").value = ""; $("make").disabled = true;
+  $("m-status").textContent = "Го пишувам записникот…";
+  try {
+    const r = await fetch("/api/minutes", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({meta:meta(), segments:segs})});
+    await readNdjson(r, ev => {
+      if (ev.type === "thinking") $("m-status").textContent = "Размислувам… (може да трае минута-две)";
+      if (ev.type === "token") { $("minutes").value += ev.text; $("m-status").textContent = "Пишувам…"; }
+      if (ev.type === "done") $("m-status").textContent = "Готово. Провери ги деловите означени [нејасно] пред потпис.";
+    });
+  } catch(e) { $("m-status").textContent = "Грешка: " + e.message; }
+  $("make").disabled = false;
+};
+
+// ---------- Word
+async function download(text, name){
+  const r = await fetch("/api/export", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text, filename:name})});
+  if (!r.ok) { alert("Грешка при симнување"); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = name + ".docx"; a.click();
+}
+$("export").onclick = () => download($("minutes").value, "zapisnik");
+$("export-anon").onclick = () => download(anonText, "zapisnik-anonimiziran");
+
+// ---------- анонимизација
+$("anon").onclick = async () => {
+  const text = $("minutes").value; if (!text.trim()) return;
+  $("anon-card").style.display = "block"; $("a-status").textContent = "Барам лични податоци…";
+  $("a-before").textContent = text; $("a-after").textContent = "";
+  try {
+    const r = await fetch("/api/anonymize", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.detail);
+    anonText = j.text;
+    let before = esc(text), after = esc(j.text);
+    j.entities.forEach(e => {
+      before = before.split(esc(e.text)).join(`<mark>${esc(e.text)}</mark>`);
+      after = after.split(esc(e.mask)).join(`<mark>${esc(e.mask)}</mark>`);
+    });
+    $("a-before").innerHTML = before; $("a-after").innerHTML = after;
+    $("a-status").textContent = `Пронајдени и маскирани: ${j.entities.length} лични податоци (${j.engine}). Провери пред објавување.`;
+    const facts = j.facts || [];
+    $("facts").innerHTML = facts.length ? `<label>Извлечени податоци од предметот</label><div class="row">` +
+      facts.map(f => `<span style="background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:3px 9px;font-size:13px">${esc(f.type)}: ${esc(f.text)}</span>`).join("") + `</div>` : "";
+  } catch(e) { $("a-status").textContent = "Грешка: " + e.message; }
+};
+
+const SPEAKER_SETS = {
+  "Седница на совет": ["Претседател", "Советник 1", "Советник 2", "Градоначалник"],
+  "Судско рочиште": ["Судија", "Сведок", "Тужител", "Тужен", "Адвокат"],
+  "Седница на Собрание": ["Претседател", "Пратеник 1", "Пратеник 2", "Министер"],
+  "Средба кај нотар": ["Нотар", "Странка 1", "Странка 2"],
+  "Седница на одбор": ["Претседател", "Член 1", "Член 2"]
+};
+$("m-kind").onchange = () => { speakers = [...(SPEAKER_SETS[$("m-kind").value] || speakers)]; renderSpeakers(currentSpeaker); };
+renderSpeakers(null); renderSegments();
+</script>
+</body>
+</html>
